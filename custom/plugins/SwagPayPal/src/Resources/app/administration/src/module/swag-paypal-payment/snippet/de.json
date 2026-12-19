@@ -82,6 +82,8 @@
         },
         "refundAction": {
             "successMessage": "Die Rückerstattung war erfolgreich.",
+            "pendingMessage": "PayPal bearbeitet die Rückerstattung noch. Der Zahlungsstatus ändert sich, sobald PayPal das Ergebnis per Webhook meldet, andernfalls bitte die Rückerstattung in PayPal prüfen.",
+            "failedMessage": "PayPal konnte die Rückerstattung nicht ausführen. Der Zahlungsstatus wurde nicht geändert.",
             "invoiceSelect": {
                 "label": "Einzug wählen"
             },
@@ -111,6 +113,8 @@
         },
         "captureAction": {
             "successMessage": "Die Autorisierung war erfolgreich.",
+            "pendingMessage": "PayPal bearbeitet den Einzug noch. Der Zahlungsstatus ändert sich, sobald PayPal das Ergebnis per Webhook meldet, andernfalls bitte den Einzug in PayPal prüfen.",
+            "failedMessage": "PayPal konnte den Einzug nicht ausführen. Der Zahlungsstatus wurde nicht geändert.",
             "maxAmount": "Maximalbetrag",
             "currentAmount": "Betrag",
             "captureInvoiceNumber": {
@@ -146,6 +150,7 @@
         "payPalCarrierLabel": "Standardversanddienstleister",
         "payPalCarrierPlaceholder": "nicht festgelegt",
         "payPalCarrierHelpText": "Du kannst den Standardversanddienstleister unter <a class=\"sw-internal-link sw-internal-link--inline\" href=\"#/sw/settings/shipping/index\">Versand<sw-icon name=\"regular-long-arrow-right\" small /></a> festlegen und ändern. Dies hat jedoch keine Auswirkungen auf bereits getätigte Bestellungen.",
-        "payPalCarrierDescription": "Wenn du den Versanddienstleister für diese PayPal Bestellung ändern willst, <a target=\"_blank\" href=\"{orderLink}\">klicke hier</a>."
+        "payPalCarrierDescription": "Wenn du den Versanddienstleister für diese PayPal Bestellung ändern willst, {orderLink}.",
+        "payPalCarrierDescriptionClickHere": "klicke hier"
     }
 }
