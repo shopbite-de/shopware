@@ -20,12 +20,16 @@ use Shopware\PayPalSDK\Struct\V2\Order\ApplicationContext;
 use Shopware\PayPalSDK\Struct\V2\Order\PaymentSource\Common\Attributes\OrderUpdateCallbackConfig;
 use Shopware\Storefront\Framework\Routing\StorefrontRouteScope;
 use Swag\PayPal\Checkout\Cart\Service\CartPriceService;
+use Swag\PayPal\Checkout\ExpressCheckout\Service\DigitalGoodsCategoryRemover;
 use Swag\PayPal\Checkout\SalesChannel\AbstractCreateOrderRoute;
 use Swag\PayPal\Checkout\TokenResponse;
 use Swag\PayPal\OrdersApi\Builder\PayPalOrderBuilder;
 use Swag\PayPal\RestApi\PartnerAttributionId;
 use Swag\PayPal\RestApi\V2\Resource\OrderResource;
 use Swag\PayPal\Setting\Settings;
+use Swag\PayPal\Util\Log\FailureClassifier;
+use Swag\PayPal\Util\Log\Log;
+use Swag\PayPal\Util\Log\LogCode;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -81,13 +85,12 @@ class ExpressCreateOrderRoute extends AbstractExpressCreateOrderRoute
     public function createPayPalOrder(Request $request, SalesChannelContext $salesChannelContext): TokenResponse
     {
         try {
-            $this->logger->debug('Started');
-            $cart = $this->cartService->getCart($salesChannelContext->getToken(), $salesChannelContext, taxed: true);
+            $cart = $this->cartService->getCart($salesChannelContext->getToken(), $salesChannelContext, caching: false, taxed: true);
 
             $this->cartPriceService->validateProcessable($cart, $salesChannelContext);
 
-            $this->logger->debug('Building order');
             $order = $this->paypalOrderBuilder->getOrderFromCart($cart, $salesChannelContext, new RequestDataBag($request->request->all()));
+            DigitalGoodsCategoryRemover::remove($order);
             $experienceContext = $order->getPaymentSource()?->getPaypal()?->getExperienceContext();
 
             if ($experienceContext !== null) {
@@ -112,9 +115,9 @@ class ExpressCreateOrderRoute extends AbstractExpressCreateOrderRoute
                     $callbackConfig->setCallbackEvents([OrderUpdateCallbackConfig::CALLBACK_EVENT_SHIPPING_OPTIONS]);
                     $experienceContext->setOrderUpdateCallbackConfig($callbackConfig);
 
-                    $this->logger->debug('Configured shipping callback', ['callbackUrl' => $callbackUrl]);
+                    $this->logger->debug('Requested shipping callbacks from PayPal', Log::context(callbackHost: \parse_url($callbackUrl, \PHP_URL_HOST) ?: null));
                 } else {
-                    $this->logger->debug('Skipped shipping callback due to being disabled in system config');
+                    $this->logger->debug('Did not request shipping callbacks, because they are disabled in the settings');
                 }
             }
 
@@ -126,7 +129,11 @@ class ExpressCreateOrderRoute extends AbstractExpressCreateOrderRoute
 
             return new TokenResponse($orderResponse->getId());
         } catch (\Throwable $e) {
-            $this->logger->error($e->getMessage(), ['error' => $e]);
+            if (FailureClassifier::isCausedByBuyer($e)) {
+                $this->logger->notice('Could not create the PayPal order: {errorCode}', Log::context(code: LogCode::CHECKOUT_ORDER_CREATION_DECLINED, exception: $e));
+            } else {
+                $this->logger->error('Could not create the PayPal order: {errorCode}, the buyer sees an error in the checkout', Log::context(code: LogCode::CHECKOUT_ORDER_CREATION_FAILED, exception: $e));
+            }
 
             throw $e;
         }

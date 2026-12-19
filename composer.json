@@ -10,7 +10,7 @@
         "shopware/core": "v6.7.*.*",
         "shopware/docker": "^0.3.0",
         "shopware/storefront": "*",
-        "swag/paypal": "10.9.0",
+        "swag/paypal": "10.10.1",
         "symfony/flex": "~2"
     },
     "repositories": [

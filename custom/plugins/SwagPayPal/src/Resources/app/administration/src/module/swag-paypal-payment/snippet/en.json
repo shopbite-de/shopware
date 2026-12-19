@@ -82,6 +82,8 @@
         },
         "refundAction": {
             "successMessage": "Your refund was successful.",
+            "pendingMessage": "PayPal is still processing the refund. The payment status changes once PayPal reports the result via webhook, otherwise check the refund in PayPal.",
+            "failedMessage": "PayPal could not complete the refund. The payment status was not changed.",
             "invoiceSelect": {
                 "label": "Select capture"
             },
@@ -111,6 +113,8 @@
         },
         "captureAction": {
             "successMessage": "Your capture was successful.",
+            "pendingMessage": "PayPal is still processing the capture. The payment status changes once PayPal reports the result via webhook, otherwise check the capture in PayPal.",
+            "failedMessage": "PayPal could not complete the capture. The payment status was not changed.",
             "maxAmount": "Maximum amount",
             "currentAmount": "Amount",
             "captureInvoiceNumber": {
@@ -146,6 +150,7 @@
         "payPalCarrierLabel": "Default shipping carrier",
         "payPalCarrierPlaceholder": "not set",
         "payPalCarrierHelpText": "You can set and change the default shipping carrier for PayPal in the <a class=\"sw-internal-link sw-internal-link--inline\" href=\"#/sw/settings/shipping/index\">shipping methods<sw-icon name=\"regular-long-arrow-right\" small /></a>. However, this will have no effect on orders that have already been placed.",
-        "payPalCarrierDescription": "If you want to change the carrier for this PayPal order, <a target=\"_blank\" href=\"{orderLink}\">click here</a>"
+        "payPalCarrierDescription": "If you want to change the carrier for this PayPal order, {orderLink}.",
+        "payPalCarrierDescriptionClickHere": "click here"
     }
 }

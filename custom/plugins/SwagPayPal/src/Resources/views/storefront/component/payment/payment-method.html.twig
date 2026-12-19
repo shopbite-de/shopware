@@ -14,9 +14,10 @@
         {% block component_payment_method_description_paypal_vault %}
         {% if payPalVaultData.identifier %}
             <div>{{ payPalVaultData.identifier }}</div>
-            <a href="{{ path('frontend.paypal.vault.clear', { redirectTo: activeRoute, redirectParameters: (page.order.id ? { orderId: page.order.id } : {})|json_encode }) }}">
+            {# submits the form after the payment method form, see `component_payment_form_paypal_vault_clear` #}
+            <button type="submit" form="swagPayPalVaultClearForm" class="btn btn-link p-0">
                 {{ ("paypal.vault." ~ payPalVaultData.snippetType ~ ".clear")|trans }}
-            </a>
+            </button>
         {% elseif not subscriptionContext %}
             <div class="form-check">
                 <input class="form-check-input" type="checkbox" name="createVault" id="swagPaypalCreateVault" form="confirmOrderForm" value="1" />

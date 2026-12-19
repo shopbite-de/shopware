@@ -4,7 +4,7 @@
     "name": "swag-paypal-settings.constant"
   },
   "app/component/swag-paypal-onboarding-button/index.ts": {
-    "file": "assets/index-BziGdwzm.js",
+    "file": "assets/index-B-cuBUkR.js",
     "name": "index",
     "src": "app/component/swag-paypal-onboarding-button/index.ts",
     "isDynamicEntry": true,
@@ -25,7 +25,7 @@
     ]
   },
   "main.ts": {
-    "file": "assets/swag-pay-pal-C_BdmEtF.js",
+    "file": "assets/swag-pay-pal-Cr4BbjVk.js",
     "name": "swag-pay-pal",
     "src": "main.ts",
     "isEntry": true,
@@ -80,7 +80,7 @@
     ]
   },
   "module/extension/sw-sales-channel-modal-detail/index.ts": {
-    "file": "assets/index-B4vz3e27.js",
+    "file": "assets/index-Cpac1TWK.js",
     "name": "index",
     "src": "module/extension/sw-sales-channel-modal-detail/index.ts",
     "isDynamicEntry": true,
@@ -92,7 +92,7 @@
     ]
   },
   "module/extension/sw-sales-channel-modal-grid/index.ts": {
-    "file": "assets/index-BE6g800f.js",
+    "file": "assets/index-CzCjJ-wu.js",
     "name": "index",
     "src": "module/extension/sw-sales-channel-modal-grid/index.ts",
     "isDynamicEntry": true,
@@ -113,7 +113,7 @@
     ]
   },
   "module/swag-paypal-agentic-commerce/extension/sw-order-list/index.ts": {
-    "file": "assets/index-CmOp6NBw.js",
+    "file": "assets/index-DzF9kfOt.js",
     "name": "index",
     "src": "module/swag-paypal-agentic-commerce/extension/sw-order-list/index.ts",
     "isDynamicEntry": true,
@@ -131,7 +131,7 @@
     "isDynamicEntry": true
   },
   "module/swag-paypal-agentic-commerce/extension/sw-sales-channel-detail-base/index.ts": {
-    "file": "assets/index-C0hgx9x9.js",
+    "file": "assets/index-DZP-X8xd.js",
     "name": "index",
     "src": "module/swag-paypal-agentic-commerce/extension/sw-sales-channel-detail-base/index.ts",
     "isDynamicEntry": true,
@@ -143,7 +143,7 @@
     ]
   },
   "module/swag-paypal-agentic-commerce/extension/sw-sales-channel-detail/index.ts": {
-    "file": "assets/index-B8QS3k-G.js",
+    "file": "assets/index-DnqYJyPL.js",
     "name": "index",
     "src": "module/swag-paypal-agentic-commerce/extension/sw-sales-channel-detail/index.ts",
     "isDynamicEntry": true,
