@@ -6,6 +6,8 @@
   "includePaths": ["composer.json"],
   "ignoreTests": true,
   "platformAutomerge": false,
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
   "postUpdateOptions": ["composerWithAll"],
   "packageRules": [
     {
