@@ -99,6 +99,9 @@ the deploy goes on. Check the active payment methods and the sales channels' def
 4. From then on, keep the plugin up to date: Renovate does not update plugins in `custom/plugins`, replace
    their source by hand when a security fix is released.
 
+If the shop restricts the Admin API, the plugin's callbacks need an exception:
+[Restricting the Administration and the Admin API](#restricting-the-administration-and-the-admin-api).
+
 **Opt out again:** put the entry back and deploy.
 
 **Removing the code** from the repository is safe only after every instance has been deployed with
@@ -195,6 +198,80 @@ Downtime per deploy is the whole `init` run plus the start of `web`: Compose rep
 and `scheduler` containers before it starts `init`, and starts the new ones only once `init` has succeeded. The
 image build runs before that, with the old containers still up. If `init` fails, the backend stays down until
 a deploy succeeds.
+
+## Restricting the Administration and the Admin API
+
+By default `/admin` and `/api` answer to the whole internet. The storefront needs neither (it uses `/store-api`),
+so an instance can close both to all but a few addresses. Set two variables in the Dokploy Environment tab and deploy:
+
+| Variable | Value |
+| --- | --- |
+| `ADMIN_ALLOWED_IPS` | The switch. Addresses and CIDR ranges that keep access, comma-separated, e.g. `203.0.113.7,2001:db8:12::/48` |
+| `ADMIN_HOST` | Host name of service `web` exactly as in the Domains tab, without `https://`, e.g. `shop.example.com`. Required as soon as `ADMIN_ALLOWED_IPS` is set: without it the deploy stops before it changes anything |
+
+All other addresses get 403 for every path with a segment `admin` or `api`, in any spelling Shopware accepts
+(`/index.php/api/...`, `//api`, `/%61pi`). `/store-api`, `/media`, `/theme` and `/bundles` stay open. With
+`ADMIN_ALLOWED_IPS` unset or empty nothing changes.
+
+**How it attaches.** The labels of `web` in `compose.dokploy.yaml` define Traefik routers of their own, with a higher
+priority than the ones Dokploy generates from the Domains tab. Dokploy's routers stay untouched and serve everything
+else, so there is nothing to enter in the Domains tab, not even under "Middlewares". Without `ADMIN_ALLOWED_IPS` the
+labels carry no `traefik.` prefix and Traefik does not see them. Requirements: the domain has HTTPS on and uses the
+Dokploy default entrypoints (`web`, `websecure`); plain HTTP on these paths is only redirected to HTTPS. The routers
+cover `ADMIN_HOST` only: **a second domain on service `web` stays open**, so do not add one.
+
+**Before switching it on**, collect the addresses of everything that calls `/admin` or `/api` through the public URL:
+
+- **You.** A fixed public address, or the exit address of a VPN. Traefik must see the VPN address: a VPN that only
+  routes private traffic (split tunnel) does not change the address you reach the public URL with. With IPv6 add your
+  prefix as well. Locked out: change or empty the variable in Dokploy and deploy again. The Dokploy panel is not affected.
+- **Order printer.** It calls `/api/oauth/token`, `/api/search/order`, `/api/search/order-delivery`, `/api/order/{id}` and
+  `/api/_action/order/{id}/state/...`, logged in as an integration. Allow the public address of the network it runs in.
+  On the same server, attach it to `dokploy-network` and set `SHOPWARE_HOST=http://<appName>-web-1:8000` instead: this
+  does not pass Traefik. If the printer is refused, orders are not printed.
+- **Backoffice.** Nothing to do when `NUXT_SHOPWARE_URL` is an internal address (`http://web:8000`); that does not pass
+  Traefik. With the public URL its server needs an entry.
+- **Monitoring.** An external check of `/api/_info/health-check` gets 403: allow the monitor or let it check the storefront.
+  The container health check is internal and keeps working.
+- **Payment plugins and apps.** See below.
+
+**Check it after the deploy**, from an address that is not on the list (e.g. a phone without Wi-Fi):
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://shop.example.com/api/_info/health-check   # 403
+curl -s -o /dev/null -w '%{http_code}\n' https://shop.example.com/store-api/context        # 401: open, only the access key is missing
+```
+
+Anything but 403 in the first line means `ADMIN_HOST` is not the host of the domain. If everybody gets 403, an entry in
+`ADMIN_ALLOWED_IPS` is not a valid address: Traefik then rejects the whole list, and these paths stay closed.
+
+**The address Traefik sees** is what counts; its access log shows it (`ClientAddr`).
+
+- Do not allow a Docker gateway or a whole private range (`172.16.0.0/12`, `10.0.0.0/8`). Containers on the same server
+  that call the public URL arrive with the gateway address, but so can visitors from the internet: Docker forwards IPv6
+  clients with that address when the network has no IPv6.
+- Behind a CDN or another proxy Traefik sees the proxy, never the client. Allowing the proxy's addresses would open the
+  paths to everybody behind it. The list must then be compared with `X-Forwarded-For`: add the label
+  `traefik.http.middlewares.<appName>-admin-allow.ipallowlist.ipstrategy.depth=1` (one proxy) and let the Traefik
+  entrypoint trust the proxy (`forwardedHeaders.trustedIPs`). `compose.dokploy.yaml` does not set this.
+
+**Callbacks under `/api`.** Some payment plugins are called back below `/api`; with the restriction on, those calls get 403
+and payments stay open. PayPal and Mollie are off ([Payment plugins](#payment-plugins)). A shop that opts in needs an
+exception on its branch, added to the `rule` of all three `-admin-` routers:
+
+- PayPal, webhooks from PayPal:
+
+  ```text
+  && !PathRegexp(`^/api/_action/paypal/(webhook/execute|pos/webhook/execute/[0-9a-f]{32})$$`)
+  ```
+
+- Mollie, webhooks from Mollie and the customer's browser on its way back from the payment:
+
+  ```text
+  && !PathRegexp(`^/api/(v[0-9]+/)?mollie/(webhook|payment/return)/[0-9a-zA-Z/]+$$`)
+  ```
+
+A Shopware app with its own server calls the Admin API from there: allow that server's address. Shopware Services are off.
 
 ## Instances on Dokploy
 
