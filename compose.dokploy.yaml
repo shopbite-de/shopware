@@ -9,7 +9,8 @@
 # so Traefik (Dokploy Domains tab, service `web`, port 8000) can reach it.
 #
 # Every deploy: build image -> init (Deployment Helper: migrations,
-# plugin install/update, theme compile) -> web / worker / scheduler are recreated.
+# plugin install/update, theme compile) -> web / worker / scheduler start. The old ones are
+# removed before init starts, so the backend is down until init has succeeded.
 
 x-shopware: &shopware
   image: ${IMAGE:-shopbite/shopware}:${TAG:-latest}
