@@ -152,6 +152,38 @@ services:
       - dokploy-network
     expose:
       - "8000"
+    # Opt-in: ADMIN_ALLOWED_IPS closes the Administration and the Admin API to all other addresses
+    # (docs/production-docker.md, "Restricting the Administration and the Admin API").
+    # These routers stand in front of the ones Dokploy generates from the Domains tab, which stay as they are.
+    # While the variable is unset or empty the labels lose their "traefik." prefix, so Traefik ignores them.
+    # The path rule matches a segment "admin" or "api" anywhere: Shopware also serves /index.php/api/...
+    # Keep this a list: Compose does not interpolate the keys of a map, and Dokploy adds its own labels to it.
+    labels:
+      # allowed addresses reach Shopware, everybody else gets 403
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.rule=Host(`${ADMIN_ALLOWED_IPS:+${ADMIN_HOST:?ADMIN_HOST is required with ADMIN_ALLOWED_IPS (host name of this service in the Domains tab)}}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.entrypoints=websecure'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.priority=100002'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.middlewares=${COMPOSE_PROJECT_NAME}-admin-allow'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.service=${COMPOSE_PROJECT_NAME}-admin'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.tls=true'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.middlewares.${COMPOSE_PROJECT_NAME}-admin-allow.ipallowlist.sourcerange=${ADMIN_ALLOWED_IPS:-}'
+      # Traefik drops the router above if ADMIN_ALLOWED_IPS is not a valid list: refuse then, do not fall open
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.rule=Host(`${ADMIN_ALLOWED_IPS:+${ADMIN_HOST:?ADMIN_HOST is required with ADMIN_ALLOWED_IPS (host name of this service in the Domains tab)}}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.entrypoints=websecure'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.priority=100001'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.middlewares=${COMPOSE_PROJECT_NAME}-admin-deny'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.service=${COMPOSE_PROJECT_NAME}-admin'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.tls=true'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.middlewares.${COMPOSE_PROJECT_NAME}-admin-deny.ipallowlist.sourcerange=255.255.255.255/32'
+      # plain HTTP never reaches Shopware on these paths, also for a domain without HTTPS
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.rule=Host(`${ADMIN_ALLOWED_IPS:+${ADMIN_HOST:?ADMIN_HOST is required with ADMIN_ALLOWED_IPS (host name of this service in the Domains tab)}}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.entrypoints=web'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.priority=100001'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.middlewares=${COMPOSE_PROJECT_NAME}-admin-https'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.service=${COMPOSE_PROJECT_NAME}-admin'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.middlewares.${COMPOSE_PROJECT_NAME}-admin-https.redirectscheme.scheme=https'
+      # own service: a router needs an explicit one next to those of Dokploy
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.services.${COMPOSE_PROJECT_NAME}-admin.loadbalancer.server.port=8000'
     healthcheck:
       test: ["CMD", "curl", "--silent", "--fail", "http://localhost:8000/api/_info/health-check"]
       start_period: 30s
