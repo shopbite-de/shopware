@@ -18,6 +18,23 @@ deployment:
   # Deployment Helper installs, updates and activates them on every deploy.
   extension-management:
     enabled: true
+    # No shop uses these payment plugins. "remove" uninstalls them where they are installed and
+    # never installs them elsewhere. It needs their code in the image, so the code may only go
+    # once every instance has been deployed with this setting. Tables and settings are kept.
+    # Opt-in for a shop: docs/production-docker.md, "Payment plugins".
+    overrides:
+      SwagPayPal:
+        state: remove
+        keepUserData: true
+      MolliePayments:
+        state: remove
+        keepUserData: true
+
+  hooks:
+    # Payment methods of an uninstalled plugin must not stay active or be a sales channel's default
+    post-update:
+      - title: Retire payment methods without a handler
+        script: php bin/console -n app:payment-method:retire-orphaned
 
   # Smart cache clearing (only when needed) keeps deployments fast.
   cache:
