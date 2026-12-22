@@ -59,7 +59,7 @@ Production runs on Dokploy (https://panel.shopbite.de, project "ShopBite", Compo
 
 Customer shops run as further Compose services built from the same repository, each with its own `IMAGE` name and **manual deploys only** (`autoDeploy` off), so a push to `main` only updates the demo shop. Migrating an existing shop into this stack: `docs/production-docker.md` ("Migrating an existing shop into this stack").
 
-Gotchas learned the hard way: the FrankenPHP base image inherits a Caddy healthcheck, so non-web services disable it; the base Caddyfile sends no `Cache-Control` for static files, hence `docker/Caddyfile`; Dokploy attaches only the domain service to `dokploy-network`; UI env vars are only available through `${VAR}` interpolation; `shopware-cli project ci` is the deploy build (there is no `project prod`).
+Gotchas learned the hard way: the FrankenPHP base image inherits a Caddy healthcheck, so non-web services disable it; the base Caddyfile sends no `Cache-Control` for static files, hence `docker/Caddyfile`; Dokploy attaches only the domain service to `dokploy-network`; UI env vars are only available through `${VAR}` interpolation; `shopware-cli project ci` is the deploy build (there is no `project prod`); the labels of `web` that restrict `/admin` and `/api` (`ADMIN_ALLOWED_IPS`) stay a list, carry no `traefik.` prefix while the setting is off, and use no `:?`, because Compose before v5.0.2 raises it even inside an unused `:+`.
 
 Project PHP code: `src/Filesystem/` (decorator that adds `Cache-Control` metadata to S3 uploads, `config.options.cache_control`) and `src/Command/` (`app:payment-method:retire-orphaned`, run by the `post-update` hook: deactivates payment methods whose plugin is gone).
 

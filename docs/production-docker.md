@@ -10,6 +10,7 @@ and the `shopware/docker` 0.3 Flex recipe.
 | --- | --- |
 | `docker/Dockerfile` | Two-stage build: `shopware-cli project ci` (composer install, asset build, SBOM) → `docker-base:8.4-frankenphp` |
 | `docker/Caddyfile` | Base-image Caddyfile plus `Cache-Control: public, max-age=31536000, immutable` for `/media`, `/thumbnail`, `/bundles`, `/theme` (Lighthouse "efficient cache policy") |
+| `docker/check-admin-access.sh` | Stops a deploy whose `ADMIN_HOST` would leave `/admin` and `/api` open ([Restricting the Administration](#restricting-the-administration-and-the-admin-api)) |
 | `.dockerignore` | Keeps `vendor/`, `var/`, `.env.local`, media, `.git` etc. out of the build context |
 | `.shopware-project.yml` | Build options for `shopware-cli` and deployment options for the Deployment Helper |
 | `compose.prod.yaml` | Self-contained stack: MariaDB, Valkey, `init-perm`, `init` (Deployment Helper), `web`, `worker`, `scheduler` |
@@ -207,11 +208,13 @@ so an instance can close both to all but a few addresses. Set two variables in t
 | Variable | Value |
 | --- | --- |
 | `ADMIN_ALLOWED_IPS` | The switch. Addresses and CIDR ranges that keep access, comma-separated, e.g. `203.0.113.7,2001:db8:12::/48` |
-| `ADMIN_HOST` | Host name of service `web` exactly as in the Domains tab, without `https://`, e.g. `shop.example.com`. Required as soon as `ADMIN_ALLOWED_IPS` is set: without it the deploy stops before it changes anything |
+| `ADMIN_HOST` | Host name of service `web` exactly as in the Domains tab, without `https://`, e.g. `shop.example.com`. Required as soon as `ADMIN_ALLOWED_IPS` is set: a missing or malformed value stops the deploy, see below |
 
 All other addresses get 403 for every path with a segment `admin` or `api`, in any spelling Shopware accepts
-(`/index.php/api/...`, `//api`, `/%61pi`). `/store-api`, `/media`, `/theme` and `/bundles` stay open. With
-`ADMIN_ALLOWED_IPS` unset or empty nothing changes.
+(`/index.php/api/...`, `//api`, `/%61pi`). `/store-api`, `/media`, `/theme` and `/bundles` stay open, except
+for a folder named `api` or `admin` and a file such as `/media/.../api.jpg` or `admin.css`: the rule matches those too.
+With `ADMIN_ALLOWED_IPS` unset or empty nothing changes. Leave it empty to switch the restriction off, do not enter a
+quoted blank (`" "`): Traefik reads that as an invalid list.
 
 **How it attaches.** The labels of `web` in `compose.dokploy.yaml` define Traefik routers of their own, with a higher
 priority than the ones Dokploy generates from the Domains tab. Dokploy's routers stay untouched and serve everything
@@ -219,6 +222,17 @@ else, so there is nothing to enter in the Domains tab, not even under "Middlewar
 labels carry no `traefik.` prefix and Traefik does not see them. Requirements: the domain has HTTPS on and uses the
 Dokploy default entrypoints (`web`, `websecure`); plain HTTP on these paths is only redirected to HTTPS. The routers
 cover `ADMIN_HOST` only: **a second domain on service `web` stays open**, so do not add one.
+
+**A missing or malformed `ADMIN_HOST`** (with `https://`, a port, a slash or a space) would make Traefik drop these
+routers and leave the paths open. `docker/check-admin-access.sh` stops the deploy with a message instead, at two points:
+
+- In the image build. Dokploy builds on every deploy, before Compose replaces any container, so the shop keeps running
+  on the old version.
+- In `init`, for a deploy that skips the build (`docker compose up` without `--build`). The old containers are gone by then,
+  so **the backend stays down** until the value is corrected and deployed again.
+
+The check cannot know whether a well-formed name is the right one. A wrong host leaves the paths open: always do the
+check after the deploy below.
 
 **Before switching it on**, collect the addresses of everything that calls `/admin` or `/api` through the public URL:
 
@@ -242,8 +256,9 @@ curl -s -o /dev/null -w '%{http_code}\n' https://shop.example.com/api/_info/heal
 curl -s -o /dev/null -w '%{http_code}\n' https://shop.example.com/store-api/context        # 401: open, only the access key is missing
 ```
 
-Anything but 403 in the first line means `ADMIN_HOST` is not the host of the domain. If everybody gets 403, an entry in
-`ADMIN_ALLOWED_IPS` is not a valid address: Traefik then rejects the whole list, and these paths stay closed.
+Anything but 403 in the first line means `ADMIN_HOST` is not the host of the domain. If everybody gets 403, `ADMIN_ALLOWED_IPS`
+is not a valid list, e.g. a typo in one address or a comma at the end: Traefik then rejects the whole list, and these paths
+stay closed.
 
 **The address Traefik sees** is what counts; its access log shows it (`ClientAddr`).
 
