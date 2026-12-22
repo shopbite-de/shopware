@@ -71,10 +71,15 @@ After every update deploy the `post-update` hook runs `bin/console app:payment-m
 (`src/Command/`). It sets payment methods without a registered handler inactive (Mollie leaves its own
 active) and, where a sales channel has such a method as default, picks the channel's first working one,
 because an inactive default blocks every new cart. It prints each change and warns when a channel has no
-working method left; assign one in the Administration then.
+working method left; assign one in the Administration then. The hook never fails the deploy: if the command
+fails or takes longer than two minutes, the `init` log says "WARNING: retiring payment methods failed" and
+the deploy goes on. Check the active payment methods and the sales channels' defaults by hand then.
 
-**Before the first deploy with this setting**, check in the Administration that no sales channel takes
-payments through PayPal or Mollie. One that does needs the opt-in first.
+**Before the first deploy with this setting**, check in the Administration:
+
+- No sales channel takes payments through PayPal or Mollie. One that does needs the opt-in first.
+- No sales channel has a PayPal or Mollie method as its default or only payment method. Otherwise assign
+  another one and make it the default.
 
 **Opt in:**
 
@@ -82,9 +87,15 @@ payments through PayPal or Mollie. One that does needs the opt-in first.
    from `deployment.extension-management.overrides` in `.shopware-project.yml`. The file is part of the
    image, so the setting applies to every instance built from that branch: a single shop needs its own
    branch, selected in its Dokploy service.
-2. Deploy. The Deployment Helper installs and activates the plugin, with the settings it had before.
-3. In the Administration enter the credentials, activate the payment methods and assign them to the
-   sales channel. PayPal activates its methods itself, Mollie methods that were retired stay inactive.
+2. Deploy. The Deployment Helper installs and activates the plugin. **Do not expect the settings it had
+   before:** installing resets every setting that has a default in the plugin's `config.xml` to that default
+   (the value for all sales channels). For Mollie this includes the test mode, which is on again. API keys
+   and values set for a single sales channel stay. PayPal has no `config.xml` and keeps its settings if valid
+   credentials are stored for all sales channels, otherwise its defaults are written.
+3. In the Administration check the credentials and all plugin settings, the test mode (Mollie) or sandbox
+   (PayPal) first. Only then activate the payment methods and assign them to the sales channel. Mollie
+   methods that were retired stay inactive until then. PayPal activates its methods itself: one that is
+   still assigned to a sales channel is offered again right after the deploy, so check PayPal at once.
 4. From then on, keep the plugin up to date: Renovate does not update plugins in `custom/plugins`, replace
    their source by hand when a security fix is released.
 
@@ -163,7 +174,7 @@ Dokploy runs `docker compose -p <app> --env-file .env -f compose.dokploy.yaml up
 on every deploy. `compose.dokploy.yaml` is the self-contained stack (MariaDB, Valkey, `init-perm`, `init`,
 `web`, `worker`, `scheduler`). Because `init` is a one-shot service that `web`, `worker` and `scheduler`
 depend on, every deploy builds the image, runs the Deployment Helper (migrations via
-`system:update:finish`, plugin install/update, theme compile) and only then recreates the running containers.
+`system:update:finish`, plugin install/update, theme compile) and only then starts the new containers.
 
 Setup:
 
@@ -180,7 +191,10 @@ Networking: MariaDB and Valkey stay on the private project network and are not r
 Dokploy services. `web` is on both the project network and `dokploy-network` (Traefik). Dokploy would
 add `dokploy-network` to the domain service anyway; listing it explicitly keeps the project network too.
 
-Downtime per deploy is the container recreation of `web` (a few seconds) after `init` has finished.
+Downtime per deploy is the whole `init` run plus the start of `web`: Compose replaces the old `web`, `worker`
+and `scheduler` containers before it starts `init`, and starts the new ones only once `init` has succeeded. The
+image build runs before that, with the old containers still up. If `init` fails, the backend stays down until
+a deploy succeeds.
 
 ## Instances on Dokploy
 
