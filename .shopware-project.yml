@@ -31,10 +31,13 @@ deployment:
         keepUserData: true
 
   hooks:
-    # Payment methods of an uninstalled plugin must not stay active or be a sales channel's default
+    # Payment methods of an uninstalled plugin must not stay active or be a sales channel's default.
+    # Best effort: a hook that fails or outlasts the Deployment Helper's timeout makes `init` fail, and
+    # then web, worker and scheduler do not start. Hence the shorter timeout and the warning instead.
     post-update:
       - title: Retire payment methods without a handler
-        script: php bin/console -n app:payment-method:retire-orphaned
+        script: |
+          timeout -k 10 120 php bin/console -n app:payment-method:retire-orphaned || echo "WARNING: retiring payment methods failed (exit code $?), the deploy continues. Check the payment methods in the Administration."
 
   # Smart cache clearing (only when needed) keeps deployments fast.
   cache:
