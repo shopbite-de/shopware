@@ -19,6 +19,9 @@ x-shopware: &shopware
     dockerfile: docker/Dockerfile
     args:
       PHP_VERSION: ${PHP_VERSION:-8.4}
+      # only checked by the build (docker/check-admin-access.sh)
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
+      ADMIN_HOST: ${ADMIN_HOST:-}
   restart: unless-stopped
   # Every PHP request opens several short-lived Valkey connections (cache, session,
   # lock, cart, number ranges), and each closed one blocks its local port for 60 s
@@ -134,11 +137,14 @@ services:
       INSTALL_ADMIN_USERNAME: ${INSTALL_ADMIN_USERNAME:-admin}
       INSTALL_ADMIN_PASSWORD: ${INSTALL_ADMIN_PASSWORD:?INSTALL_ADMIN_PASSWORD is required}
       INSTALL_ADMIN_EMAIL: ${INSTALL_ADMIN_EMAIL:-}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
+      ADMIN_HOST: ${ADMIN_HOST:-}
       # Do NOT set SALES_CHANNEL_URL here: the Deployment Helper would re-create a "Storefront"
       # sales channel on every deploy as soon as no channel carries exactly that domain.
       # The first installation uses APP_URL for the initial sales channel.
     # assets:install already ran in the image build (shopware-cli project ci)
-    entrypoint: ["php", "vendor/bin/shopware-deployment-helper", "run", "--skip-assets-install"]
+    # With ADMIN_ALLOWED_IPS the check runs first, for a deploy that skipped the image build.
+    entrypoint: ["sh", "-c", "${ADMIN_ALLOWED_IPS:+check-admin-access && }exec php vendor/bin/shopware-deployment-helper run --skip-assets-install"]
     depends_on:
       database:
         condition: service_healthy
@@ -157,10 +163,12 @@ services:
     # These routers stand in front of the ones Dokploy generates from the Domains tab, which stay as they are.
     # While the variable is unset or empty the labels lose their "traefik." prefix, so Traefik ignores them.
     # The path rule matches a segment "admin" or "api" anywhere: Shopware also serves /index.php/api/...
+    # No `:?` for the two variables: Compose before v5.0.2 raises it inside `:+` even when the switch is off.
+    # docker/check-admin-access.sh refuses an unusable ADMIN_HOST instead.
     # Keep this a list: Compose does not interpolate the keys of a map, and Dokploy adds its own labels to it.
     labels:
       # allowed addresses reach Shopware, everybody else gets 403
-      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.rule=Host(`${ADMIN_ALLOWED_IPS:+${ADMIN_HOST:?ADMIN_HOST is required with ADMIN_ALLOWED_IPS (host name of this service in the Domains tab)}}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.rule=Host(`${ADMIN_HOST:-}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.entrypoints=websecure'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.priority=100002'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.middlewares=${COMPOSE_PROJECT_NAME}-admin-allow'
@@ -168,7 +176,7 @@ services:
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-allow.tls=true'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.middlewares.${COMPOSE_PROJECT_NAME}-admin-allow.ipallowlist.sourcerange=${ADMIN_ALLOWED_IPS:-}'
       # Traefik drops the router above if ADMIN_ALLOWED_IPS is not a valid list: refuse then, do not fall open
-      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.rule=Host(`${ADMIN_ALLOWED_IPS:+${ADMIN_HOST:?ADMIN_HOST is required with ADMIN_ALLOWED_IPS (host name of this service in the Domains tab)}}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.rule=Host(`${ADMIN_HOST:-}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.entrypoints=websecure'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.priority=100001'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.middlewares=${COMPOSE_PROJECT_NAME}-admin-deny'
@@ -176,7 +184,7 @@ services:
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-deny.tls=true'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.middlewares.${COMPOSE_PROJECT_NAME}-admin-deny.ipallowlist.sourcerange=255.255.255.255/32'
       # plain HTTP never reaches Shopware on these paths, also for a domain without HTTPS
-      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.rule=Host(`${ADMIN_ALLOWED_IPS:+${ADMIN_HOST:?ADMIN_HOST is required with ADMIN_ALLOWED_IPS (host name of this service in the Domains tab)}}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
+      - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.rule=Host(`${ADMIN_HOST:-}`) && PathRegexp(`(?i)(^|/|%2f)(admin|api)([^a-z0-9_-]|$$)`)'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.entrypoints=web'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.priority=100001'
       - '${ADMIN_ALLOWED_IPS:+traefik.}http.routers.${COMPOSE_PROJECT_NAME}-admin-http.middlewares=${COMPOSE_PROJECT_NAME}-admin-https'

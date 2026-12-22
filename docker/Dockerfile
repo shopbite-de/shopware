@@ -43,4 +43,11 @@ ENV SHOPWARE_DISABLE_UPDATE_CHECK=1
 # Base Caddyfile + long-lived Cache-Control for /media, /thumbnail, /bundles, /theme
 COPY --link docker/Caddyfile /etc/caddy/Caddyfile
 
+# Fails the build on an unusable ADMIN_HOST, i.e. before a deploy replaces the running containers.
+# Does nothing without ADMIN_ALLOWED_IPS.
+COPY --link --chmod=755 docker/check-admin-access.sh /usr/local/bin/check-admin-access
+ARG ADMIN_ALLOWED_IPS=
+ARG ADMIN_HOST=
+RUN check-admin-access
+
 COPY --from=build --chown=82 --link /src /var/www/html

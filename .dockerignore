@@ -39,9 +39,10 @@ public/theme
 public/sitemap
 install.lock
 
-# Docker / compose / make files are not needed inside the image (except the Caddyfile)
+# Docker / compose / make files are not needed inside the image (except what docker/Dockerfile copies)
 docker/*
 !docker/Caddyfile
+!docker/check-admin-access.sh
 compose.yaml
 compose.override.yaml
 compose.prod.yaml
