@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "88add393c5eaebabcbde3da2d0344a80",
+    "content-hash": "fcaccb88711f0e6151b77d6922beca80",
     "packages": [
         {
             "name": "async-aws/core",
@@ -6885,16 +6885,16 @@
         },
         {
             "name": "shopbite-de/shopware-plugin",
-            "version": "v1.15.2",
+            "version": "v1.16.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/shopbite-de/shopware-plugin.git",
-                "reference": "b2d75c0be547be5ca254a8be0720396743ef6502"
+                "reference": "8ca0c7e015537510a72e743263bb6031215c27de"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/shopbite-de/shopware-plugin/zipball/b2d75c0be547be5ca254a8be0720396743ef6502",
-                "reference": "b2d75c0be547be5ca254a8be0720396743ef6502",
+                "url": "https://api.github.com/repos/shopbite-de/shopware-plugin/zipball/8ca0c7e015537510a72e743263bb6031215c27de",
+                "reference": "8ca0c7e015537510a72e743263bb6031215c27de",
                 "shasum": ""
             },
             "require": {
@@ -6938,10 +6938,10 @@
             "description": "Shopware 6 Plugin for ShopBite Storefront",
             "support": {
                 "issues": "https://github.com/shopbite-de/shopware-plugin/issues",
-                "source": "https://github.com/shopbite-de/shopware-plugin/tree/v1.15.2"
+                "source": "https://github.com/shopbite-de/shopware-plugin/tree/v1.16.0"
             },
-            "time": "2026-12-25T08:38:33+00:00",
-            "published-time": "2026-12-25T08:39:48+00:00"
+            "time": "2026-12-25T13:58:35+00:00",
+            "published-time": "2026-12-25T14:02:34+00:00"
         },
         {
             "name": "shopware/administration",
