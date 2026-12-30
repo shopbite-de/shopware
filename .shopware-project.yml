@@ -30,6 +30,13 @@ deployment:
         state: remove
         keepUserData: true
 
+  one-time-tasks:
+    # With the longer context_lifetime (config/packages/shopware.yaml) logins that ended weeks ago would
+    # open again, also those a guest has logged out of since (#41). So what has not changed for a day, and
+    # is over by the old lifetime, is deleted once, with the first deploy of the new one.
+    - id: end-contexts-of-the-one-day-lifetime
+      script: CONTEXT_EXPIRE_DAYS=1 php bin/console -n scheduled-task:run-single sales_channel_context.cleanup
+
   hooks:
     # Payment methods of an uninstalled plugin must not stay active or be a sales channel's default.
     # Best effort: a hook that fails or outlasts the Deployment Helper's timeout makes `init` fail, and

@@ -65,7 +65,7 @@ Project PHP code: `src/Filesystem/` (decorator that adds `Cache-Control` metadat
 
 PayPal and Mollie (`custom/plugins/`) are in the image but uninstalled through `state: remove` in `.shopware-project.yml`; opt-in and removal: `docs/production-docker.md` ("Payment plugins").
 
-Key files: `docker/Dockerfile`, `docker/Caddyfile`, `.dockerignore`, `.shopware-project.yml`, `compose.prod.yaml`, `compose.dokploy.yaml`, `config/packages/prod/shopware.yaml` (Redis wiring), `config/packages/prod/monolog.yaml` (stderr JSON logs). Production config under `config/packages/prod/` requires a Redis/Valkey instance via `REDIS_URL` and an S3 bucket via `S3_*` (media, thumbnails, theme, sitemap, private files; bundles stay in the image).
+Key files: `docker/Dockerfile`, `docker/Caddyfile`, `.dockerignore`, `.shopware-project.yml`, `compose.prod.yaml`, `compose.dokploy.yaml`, `config/packages/shopware.yaml` (how long a guest stays logged in, all environments), `config/packages/prod/shopware.yaml` (Redis wiring), `config/packages/prod/monolog.yaml` (stderr JSON logs). Production config under `config/packages/prod/` requires a Redis/Valkey instance via `REDIS_URL` and an S3 bucket via `S3_*` (media, thumbnails, theme, sitemap, private files; bundles stay in the image).
 
 ## Demo Data
 
