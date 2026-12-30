@@ -1,17 +1,14 @@
-parameters:
-    # Days without a visit. Only the one-time task in .shopware-project.yml sets it.
-    env(CONTEXT_EXPIRE_DAYS): '30'
-
 shopware:
     api:
         store:
             # A guest stays logged in for 30 days after their last visit (Shopware: P1D), as long as the
             # storefront's session cookie. Shopware counts from the last change of the context; the ShopBite
-            # storefront makes one a day (#41).
+            # storefront makes one a day (#41). Before you make it longer: docs/production-docker.md,
+            # "How long a guest stays logged in".
             context_lifetime: 'P30D'
 
     # The daily cleanup (sales_channel_context.cleanup) deletes a context as soon as it has expired (Shopware:
     # after 120 days). Until then an expired token still acts as its customer. Carts keep Shopware's 120 days:
     # they count from the last change of the cart, not from the last visit.
     sales_channel_context:
-        expire_days: '%env(int:CONTEXT_EXPIRE_DAYS)%'
+        expire_days: 30

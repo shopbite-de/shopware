@@ -33,11 +33,20 @@ deployment:
   one-time-tasks:
     # With the longer context_lifetime (config/packages/shopware.yaml) logins that ended weeks ago would
     # open again, also those a guest has logged out of since (#41). So what has not changed for a day, and
-    # is over by the old lifetime, is deleted once, with the first deploy of the new one.
+    # is over by the old lifetime, is deleted once. On purpose it stops `init` when it fails, unlike the
+    # hook below: the shop would open those logins otherwise. It runs before anything is updated, so the
+    # same deploy can be started again, or the version before it.
+    # After a rollback it has to be unmarked: docs/production-docker.md, "How long a guest stays logged in".
     - id: end-contexts-of-the-one-day-lifetime
-      script: CONTEXT_EXPIRE_DAYS=1 php bin/console -n scheduled-task:run-single sales_channel_context.cleanup
+      when: before
+      script: php bin/console -n app:context:end-idle 1
 
   hooks:
+    # A new shop never had the old lifetime: its first update must not log anybody out.
+    post-install:
+      - title: Mark the one-time tasks as done
+        script: php vendor/bin/shopware-deployment-helper one-time-task:mark end-contexts-of-the-one-day-lifetime
+
     # Payment methods of an uninstalled plugin must not stay active or be a sales channel's default.
     # Best effort: a hook that fails or outlasts the Deployment Helper's timeout makes `init` fail, and
     # then web, worker and scheduler do not start. Hence the shorter timeout and the warning instead.
