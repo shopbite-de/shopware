@@ -6885,16 +6885,16 @@
         },
         {
             "name": "shopbite-de/shopware-plugin",
-            "version": "v1.22.0",
+            "version": "v1.23.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/shopbite-de/shopware-plugin.git",
-                "reference": "f14753cd378b581e72b49d3b138c3c984176da39"
+                "reference": "b1047407996c6af45af7951e8e6d5fdeaade6c9f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/shopbite-de/shopware-plugin/zipball/f14753cd378b581e72b49d3b138c3c984176da39",
-                "reference": "f14753cd378b581e72b49d3b138c3c984176da39",
+                "url": "https://api.github.com/repos/shopbite-de/shopware-plugin/zipball/b1047407996c6af45af7951e8e6d5fdeaade6c9f",
+                "reference": "b1047407996c6af45af7951e8e6d5fdeaade6c9f",
                 "shasum": ""
             },
             "require": {
@@ -6940,10 +6940,10 @@
             "description": "Shopware 6 Plugin for ShopBite Storefront",
             "support": {
                 "issues": "https://github.com/shopbite-de/shopware-plugin/issues",
-                "source": "https://github.com/shopbite-de/shopware-plugin/tree/v1.22.0"
+                "source": "https://github.com/shopbite-de/shopware-plugin/tree/v1.23.0"
             },
-            "time": "2027-01-02T00:57:36+00:00",
-            "published-time": "2027-01-02T01:00:34+00:00"
+            "time": "2027-01-02T10:24:42+00:00",
+            "published-time": "2027-01-02T10:29:59+00:00"
         },
         {
             "name": "shopware/administration",
